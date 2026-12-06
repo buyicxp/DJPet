@@ -1,0 +1,30 @@
+def _lens_shape(self):
+        """镜片开口（单侧，以眼睛中心为原点）：给眼睛裁边用"""
+        u = self.u
+        p = QPainterPath()
+        p.addEllipse(QPointF(0, 0), 15.2 * u, 12.3 * u)
+        return p
+
+    def _draw_glasses(self, pr):
+        """直接用实拍猫耳墨镜贴图盖在脸上（镜片半透明，能透出眼睛）"""
+        u = self.u
+        pm = self._glasses_pm()
+        if pm is None or pm.isNull():
+            return
+        s = (46.0 * u / 446.6) * self.g_scale      # 两边镜片中心距 = 眼距 46u
+        pr.save()
+        pr.setRenderHints(QPainter.SmoothPixmapTransform, True)
+        pr.drawPixmap(QRectF(-596.9 * s, -461.6 * s, pm.width() * s, pm.height() * s),
+                      pm, QRectF(pm.rect()))
+        pr.restore()
+
+    def _glasses_pm(self):
+        if getattr(self, "_gpm", None) is None:
+            pm = QPixmap(C.GLASSES_IMG)
+            if pm.isNull():
+                try:
+                    pm = QPixmap(C.GLASSES_IMG.encode("utf-8").decode("utf-8"))
+                except Exception:
+                    pm = QPixmap()
+            self._gpm = pm
+        return self._gpm

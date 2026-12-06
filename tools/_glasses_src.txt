@@ -1,0 +1,118 @@
+def _draw_glasses(self, pr):
+        """猫耳墨镜：亮黑漆面框（上外角猫耳尖 + 外缘三根短刺）+ 琥珀镜片"""
+        u = self.u
+        U = u
+        CXc, CYc = 3.0, -0.2
+
+        # ---- 猫眼镜片（上外角挑高） ----
+        lens = QPainterPath(QPointF(-9.4 * U, 4.6 * U))
+        lens.quadTo(QPointF(-11.4 * U, -2.0 * U), QPointF(-7.4 * U, -7.6 * U))
+        lens.quadTo(QPointF(-3.0 * U, -10.8 * U), QPointF(5.2 * U, -10.2 * U))
+        lens.quadTo(QPointF(11.6 * U, -9.8 * U), QPointF(16.6 * U, -5.4 * U))
+        lens.quadTo(QPointF(13.0 * U, 1.6 * U), QPointF(6.2 * U, 6.0 * U))
+        lens.quadTo(QPointF(0.0 * U, 10.2 * U), QPointF(-9.4 * U, 4.6 * U))
+        lens.closeSubpath()
+
+        # ---- 框：镜片放大 + 猫耳尖 + 三根短刺，合成一条连续轮廓 ----
+        tr = QTransform()
+        tr.translate(CXc * U, CYc * U)
+        tr.scale(1.15, 1.17)
+        tr.translate(-CXc * U, -CYc * U)
+        frame = tr.map(lens)
+        for tri in (
+            ((4.2, -11.6), (8.6, -19.6), (13.0, -11.0)),      # 上外角猫耳尖
+            ((13.8, -11.4), (23.4, -11.6), (16.2, -5.2)),     # 外缘短刺 A
+            ((16.8, -3.6), (26.4, 0.8), (16.4, 2.6)),         # 外缘短刺 B
+            ((11.6, 3.4), (20.6, 11.8), (15.2, 7.2)),         # 外缘短刺 C
+        ):
+            t = QPainterPath(QPointF(tri[0][0] * U, tri[0][1] * U))
+            t.lineTo(QPointF(tri[1][0] * U, tri[1][1] * U))
+            t.lineTo(QPointF(tri[2][0] * U, tri[2][1] * U))
+            t.closeSubpath()
+            frame = frame.united(t)
+
+        fg = QLinearGradient(QPointF(0, -19.6 * U), QPointF(0, 12.0 * U))
+        fg.setColorAt(0.00, QColor(112, 109, 128))
+        fg.setColorAt(0.26, QColor(66, 63, 78))
+        fg.setColorAt(0.66, QColor(48, 45, 57))
+        fg.setColorAt(0.88, QColor(74, 70, 86))
+        fg.setColorAt(1.00, QColor(104, 100, 118))
+
+        for sgn in (-1.0, 1.0):
+            pr.save()
+            pr.translate(sgn * 23.0 * U, -1.0 * U)
+            pr.scale(sgn, 1.0)
+
+            # 1) 框：浅色厚边做体积，再压暗面
+            pr.setBrush(Qt_no_brush())
+            pen = QPen(QColor(96, 93, 110, 245))
+            pen.setWidthF(2.2 * U)
+            pen.setJoinStyle(Qt_round_join())
+            pen.setCapStyle(Qt_round_cap())
+            pr.setPen(pen)
+            pr.drawPath(frame)
+
+            pr.setPen(Qt_no_pen())
+            pr.setBrush(QBrush(fg))
+            pr.drawPath(frame)
+
+            # 2) 镜片
+            pr.save()
+            pr.setClipPath(lens)
+            lg = QLinearGradient(QPointF(-10.0 * U, -11.0 * U), QPointF(11.0 * U, 11.0 * U))
+            lg.setColorAt(0.00, QColor(255, 232, 198, 250))
+            lg.setColorAt(0.32, QColor(252, 182, 116, 248))
+            lg.setColorAt(1.00, QColor(208, 78, 22, 246))
+            pr.setBrush(QBrush(lg))
+            pr.drawPath(lens)
+            pr.setBrush(QColor(255, 255, 255, 96))
+            pr.save()
+            pr.rotate(-30.0)
+            pr.drawEllipse(QPointF(-2.4 * U, -5.0 * U), 6.6 * U, 2.0 * U)
+            pr.restore()
+            pr.setBrush(QColor(255, 246, 232, 34))
+            pr.drawEllipse(QPointF(4.4 * U, 4.6 * U), 7.0 * U, 3.4 * U)
+            pr.restore()
+
+            # 3) 镜片压边
+            pr.setBrush(Qt_no_brush())
+            pen = QPen(QColor(16, 14, 18, 180))
+            pen.setWidthF(max(0.9, 1.8 * U))
+            pen.setJoinStyle(Qt_round_join())
+            pr.setPen(pen)
+            pr.drawPath(lens)
+
+            # 4) 框顶一道漆面高光
+            pr.setPen(Qt_no_pen())
+            pr.setBrush(QColor(220, 225, 240, 66))
+            hl = QPainterPath(QPointF(-7.4 * U, -9.8 * U))
+            hl.quadTo(QPointF(-3.0 * U, -13.2 * U), QPointF(3.6 * U, -12.8 * U))
+            hl.quadTo(QPointF(0.0 * U, -10.0 * U), QPointF(-7.4 * U, -9.8 * U))
+            pr.drawPath(hl)
+
+            # 5) 镜腿
+            pr.setPen(Qt_no_pen())
+            pr.setBrush(QBrush(fg))
+            leg = QPainterPath(QPointF(16.2 * U, -8.4 * U))
+            leg.cubicTo(QPointF(23.0 * U, -10.2 * U), QPointF(26.4 * U, -9.4 * U),
+                        QPointF(27.6 * U, -7.2 * U))
+            leg.cubicTo(QPointF(26.0 * U, -6.6 * U), QPointF(22.6 * U, -6.6 * U),
+                        QPointF(16.2 * U, -5.0 * U))
+            leg.closeSubpath()
+            pr.drawPath(leg)
+            pr.restore()
+
+        # 6) 鼻梁
+        pr.setPen(Qt_no_pen())
+        pr.setBrush(QBrush(fg))
+        bridge = QPainterPath(QPointF(-11.4 * U, -9.4 * U))
+        bridge.quadTo(QPointF(0, -13.4 * U), QPointF(11.4 * U, -9.4 * U))
+        bridge.quadTo(QPointF(0, -5.2 * U), QPointF(-11.4 * U, -9.4 * U))
+        pr.drawPath(bridge)
+        pr.setBrush(Qt_no_brush())
+        pen = QPen(QColor(130, 134, 154, 64))
+        pen.setWidthF(max(0.7, 0.9 * U))
+        pr.setPen(pen)
+        bl = QPainterPath(QPointF(-10.4 * U, -9.6 * U))
+        bl.quadTo(QPointF(0, -13.0 * U), QPointF(10.4 * U, -9.6 * U))
+        pr.drawPath(bl)

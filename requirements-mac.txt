@@ -1,0 +1,4 @@
+# macOS：PyAudio 需要先 brew install portaudio，见 tools/build_mac.sh
+PySide6>=6.6
+numpy>=1.24
+PyAudio>=0.2.14

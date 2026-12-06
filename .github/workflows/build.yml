@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: |
+          python -m pip install -U pip
+          pip install -r requirements-win.txt
+          pip install pyinstaller
+      - name: Build
+        run: pyinstaller --noconfirm --clean DJPet.spec
+      - name: Zip
+        run: Compress-Archive -Path dist/DJPet/* -DestinationPath DJPet-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DJPet-win-x64
+          path: DJPet-win-x64.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: DJPet-win-x64.zip
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: PortAudio
+        run: brew install portaudio
+      - name: Install deps
+        run: |
+          python -m pip install -U pip
+          CFLAGS="-I$(brew --prefix portaudio)/include" \
+          LDFLAGS="-L$(brew --prefix portaudio)/lib" \
+          pip install -r requirements-mac.txt pyinstaller
+      - name: Build
+        run: pyinstaller --noconfirm --clean DJPet.spec
+      - name: Zip app
+        run: ditto -c -k --keepParent dist/DJPet.app DJPet-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DJPet-macOS-arm64
+          path: DJPet-macOS-arm64.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: DJPet-macOS-arm64.zip

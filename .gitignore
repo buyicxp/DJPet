@@ -1,0 +1,14 @@
+.venv/
+.venv-mac/
+build/
+dist/
+__pycache__/
+*.pyc
+tools/_out/
+*.log
+.DS_Store
+
+# assets 里 _ 开头的是开发过程中的中间图/试听素材，不进仓库
+assets/_*
+assets/dj_table_orig.png
+assets/dj_table_raw.png
