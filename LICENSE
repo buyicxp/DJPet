@@ -1,81 +1,21 @@
-DJPet 非商业免费许可 1.0
-DJPet Non-Commercial Free License 1.0
+MIT License
 
-版权所有 (c) 2026 DJPet 作者
-Copyright (c) 2026 The DJPet Authors
+Copyright (c) 2026 buyicxp
 
----
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-一、许可授予
-
-任何人无需支付任何费用，即可获得本软件及其源代码的副本，并可以自由地使用、
-复制、修改、合并、发布和分发本软件（含修改后的版本），但必须遵守下列全部条款。
-
-1. Grant of License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated source code, to use, copy, modify, merge, publish
-and distribute the software and modified versions, subject to all conditions
-below.
-
----
-
-二、非商业限制（核心条款）
-
-1. 不得以任何形式销售本软件或其修改版本，包括但不限于：售卖安装包、售卖激活码、
-   付费下载、收费分发、捆绑进收费产品、作为付费服务或付费会员的附赠内容。
-2. 不得以本软件（或其修改版本）直接或间接获利，包括广告分成、打赏墙、付费墙、
-   引流至付费商品等变现方式。
-3. 不得将本软件用于任何商业经营活动，包括企业内部商用部署、随商业硬件预装、
-   作为商业外包交付物。
-
-2. Non-Commercial Restriction
-
-You may not sell this software or modified versions, charge for downloads,
-activation, distribution or support, bundle it into paid products or services,
-or monetize it in any way, including advertising revenue share, paywalls or
-donation gates. Commercial use of any kind is not permitted.
-
----
-
-三、修改与再分发
-
-1. 修改后的版本必须以本许可（或与之等价的、同样禁止商业使用的许可）免费发布，
-   不得改为允许商业使用的许可。
-2. 分发本软件或修改版本时，必须保留本版权声明与本许可全文。
-3. 必须在显著位置（程序内"关于"、仓库 README 等）注明原始作者与原始仓库地址。
-4. 修改版本不得暗示原作者为其背书。
-
-3. Modifications and Redistribution
-
-Modified versions must be released under this license (or an equivalent
-non-commercial license) and must remain free of charge. You must keep this
-copyright notice and license text, credit the original author and repository
-link, and must not imply endorsement by the original author.
-
----
-
-四、免责声明
-
-本软件按"现状"提供，不附带任何明示或默示的担保，包括但不限于适销性、
-特定用途适用性和不侵权的担保。在任何情况下，作者或版权持有人均不对因本软件
-或本软件的使用而产生的任何索赔、损害或其他责任负责。
-
-4. Disclaimer of Warranty
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
----
-
-五、许可终止
-
-违反上述任一条款，本许可自动终止；如需继续使用，须取得作者的书面许可。
-
-5. Termination
-
-Any breach of these terms terminates this license automatically.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
