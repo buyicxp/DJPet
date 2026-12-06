@@ -2,6 +2,8 @@
 
 一只趴在打碟机上的小猫，跟着你电脑里正在放的音乐打拍子。
 
+![DJ 桌宠](assets/screenshot.png)
+
 用 WASAPI / CoreAudio 实时抓系统输出，做 HPSS 谐波分离 + 频谱通量检测，鼓点、贝斯、旋律各走各的反应：手会按到对应的 pad 上、转盘跟着转、台面 LED 柱跳、尾巴甩，情绪还会在 sleep / chill / groove / bounce / hype / drop 之间切换。
 
 ## 功能
