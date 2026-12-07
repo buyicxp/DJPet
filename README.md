@@ -33,14 +33,14 @@
 
 到 [Releases](../../releases) 里按平台挑：
 
-| 包 | 平台 |
-| --- | --- |
-| `DJPet-win-x64.zip` | Windows 10 / 11 |
-| `DJPet-macOS-arm64.zip` | macOS（Apple 芯片） |
-
-Intel 的 Mac 目前没有现成包，按下面「从源码跑」装完依赖后 `bash tools/build_mac.sh` 就能自己出一份。
+| 包 | 平台 | 状态 |
+| --- | --- | --- |
+| `DJPet-win-x64.zip` | Windows 10 / 11 | 可直接用 |
+| `DJPet-macOS-arm64.zip` | macOS（Apple 芯片） | 还没放包，见下面 |
 
 Windows 解压后双击 `DJPet.exe`，桌宠直接出现在桌面右下角。设置面板最下面的「游戏模式」勾上就躲进托盘（动画和采集一起停），点托盘图标或者再双击一次 exe 就唤回来；它只在本次运行里有效，关掉程序再开一律正常露面。
+
+macOS 的包暂时没发：Apple 芯片上的虚拟声卡路线还没在真机上验过，不想给一个装完不出声的包。要用就按「从源码跑」自己装依赖，`bash tools/build_mac.sh` 能出一份 `.app`。Intel 的 Mac 同理。
 
 ## macOS 版（beta，欢迎帮忙测试）
 

@@ -33,9 +33,28 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          name: DJ桌宠 ${{ github.ref_name }}
+          body: |
+            ## 下载
+
+            - **Windows x64**：`DJPet-win-x64.zip` —— 解压后双击 `DJPet.exe` 就能用，不需要装 Python。
+            - **macOS**：暂时没有打包版。Apple Silicon 上的音轨抓取还没在真机上验证过，不想给一个跑不起来的包；想试可以按 README 用源码跑。
+
+            ## 用法
+
+            打开就趴在桌面右下角，播点有鼓点的音乐它就开始打。右键出设置：换形象、调大小、选音源、勾「再来一只」让猫和狗一起跳。
+
+            游戏模式会让它彻底安静下来（动画和采集都停），托盘图标唤回。
+
+            ## 许可
+
+            MIT。随便改、随便分发，改了也请保持免费。
           files: DJPet-win-x64.zip
 
   macos:
+    # macOS 包只在手动触发时构建，避免发版时被它拖住
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
