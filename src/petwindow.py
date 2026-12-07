@@ -183,6 +183,7 @@ class DJPet(QWidget):
         # 否则「上次勾着就藏起来」会让人以为程序没启动（复选框还勾着更迷惑）。
         self.tray = None
         self.game_mode = False
+        self._dual_target = None
 
         self.place_bottom_right()
 
@@ -312,6 +313,87 @@ class DJPet(QWidget):
             pass
         QApplication.instance().quit()
 
+    # ---------- 双开 ----------
+    def slot_alive(self, slot):
+        """第 slot 只是否在跑：它自己创建了同名共享内存就是活着。"""
+        try:
+            from PySide6.QtCore import QSharedMemory
+
+            key, _ = C.slot_names(slot)
+            m = QSharedMemory(key)
+            if m.attach():
+                m.detach()
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _send_slot(self, slot, msg, wait=700):
+        try:
+            from PySide6.QtNetwork import QLocalSocket
+
+            _, pipe = C.slot_names(slot)
+            s = QLocalSocket()
+            s.connectToServer(pipe)
+            if not s.waitForConnected(wait):
+                return False
+            s.write(msg.encode())
+            s.flush()
+            s.waitForBytesWritten(400)
+            s.disconnectFromServer()
+            return True
+        except Exception:
+            return False
+
+    def _spawn_slot(self, slot):
+        exe = sys.executable
+        if getattr(sys, "frozen", False):
+            cmd = '"%s" --slot=%d' % (exe, slot)
+        else:
+            cmd = '"%s" "%s" --slot=%d' % (exe, sys.argv[0], slot)
+        subprocess.Popen(cmd, shell=True, creationflags=0x08000000,
+                         stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+
+    def set_dual(self, on, save=True):
+        """「再来一只」：勾上拉起第 2 只，取消把它关掉。只有主实例能操作。"""
+        if self.slot > 1:
+            return False
+        on = bool(on)
+        self._dual_target = on
+        if save:
+            try:
+                self.cfg.setValue("dual", on)
+            except Exception:
+                pass
+        if on:
+            if not self.slot_alive(2):
+                self._spawn_slot(2)
+        else:
+            if self.slot_alive(2):
+                self._send_slot(2, "quit")
+        return on
+
+    def dual_state(self):
+        """面板上显示用：second=副宠 / dual=两只都在 / starting=正在拉起来
+        / stopping=正在关掉 / single=只有一只。"""
+        if self.slot > 1:
+            return "second"
+        alive = self.slot_alive(2)
+        want = getattr(self, "_dual_target", None)
+        if want is None:
+            return "dual" if alive else "single"
+        if want:
+            if alive:
+                self._dual_target = None      # 意图已经落地，交还给真实状态
+                return "dual"
+            return "starting"
+        if not alive:
+            self._dual_target = None
+            return "single"
+        return "stopping"
+
     # ---------- 游戏模式 ----------
     def boot(self):
         """启动入口：永远正常露面，游戏模式只在本次运行里手动开。"""
@@ -321,6 +403,14 @@ class DJPet(QWidget):
         except Exception:
             pass
         self.show()
+        # 上次勾着双开就自动带一只回来（已经在跑的话不会重复拉起）
+        try:
+            if self.slot <= 1:
+                raw = str(self.cfg.value("dual", False)).strip().lower()
+                if raw in ("true", "1", "yes", "on"):
+                    QTimer.singleShot(1200, lambda: self.set_dual(True, save=False))
+        except Exception:
+            pass
 
     def set_game_mode(self, on, save=True):
         on = bool(on)

@@ -17,8 +17,8 @@ from PySide6.QtWidgets import QApplication
 import config as C
 from petwindow import DJPet
 
-SINGLE_KEY = "DJPet_Single_b7c2"
-WAKE_PIPE = "DJPet_Wake_b7c2"
+SINGLE_KEY = C.SINGLE_KEY
+WAKE_PIPE = C.WAKE_PIPE
 
 
 def parse_slot(argv):
@@ -42,9 +42,7 @@ def parse_slot(argv):
 
 
 def names(slot):
-    if slot <= 1:
-        return SINGLE_KEY, WAKE_PIPE
-    return "%s_s%d" % (SINGLE_KEY, slot), "%s_s%d" % (WAKE_PIPE, slot)
+    return C.slot_names(slot)
 
 
 def main():
@@ -84,8 +82,21 @@ def main():
         c = server.nextPendingConnection()
         if c is None:
             return
+        msg = b""
         try:
-            c.readAll()
+            c.waitForReadyRead(120)
+            msg = bytes(c.readAll()).strip().lower()
+        except Exception:
+            pass
+        if msg == b"quit":
+            # 由主实例的「双开」开关关掉这一只
+            try:
+                w.close()
+            except Exception:
+                pass
+            app.quit()
+            return
+        try:
             w.set_game_mode(False)
         except Exception:
             pass

@@ -125,3 +125,15 @@ DECOR_ROW_X = ([0.2028, 0.2439, 0.2855, 0.3288],
                [0.1960, 0.2410, 0.2840, 0.3266])
 DECOR_SIZE = (0.030, 0.020)
 DECOR_BAR = (0.140, 0.1615, 0.026, 0.0075)   # 橙灯条：cx, cy, w, h
+
+# --- 多开 ---
+# 单实例锁 + 唤回管道名。slot 1 用原名，slot N 加 _sN 后缀，
+# 这样每一只都各有一把锁、一条管道，互不干扰。
+SINGLE_KEY = "DJPet_Single_b7c2"
+WAKE_PIPE = "DJPet_Wake_b7c2"
+
+
+def slot_names(slot):
+    if slot <= 1:
+        return SINGLE_KEY, WAKE_PIPE
+    return "%s_s%d" % (SINGLE_KEY, slot), "%s_s%d" % (WAKE_PIPE, slot)

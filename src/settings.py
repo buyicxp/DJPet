@@ -172,7 +172,7 @@ class SettingsDialog(QDialog):
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_TranslucentBackground, False)
         self.setStyleSheet(QSS)
-        self.setFixedSize(300, 308)
+        self.setFixedSize(300, 336)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(18, 14, 18, 14)
@@ -316,6 +316,28 @@ class SettingsDialog(QDialog):
         row6.addWidget(self.lbl_game)
         lay.addLayout(row6)
 
+        # 再来一只：勾上就同时开第二只（一猫一狗同屏），取消就把它收掉
+        row7 = QHBoxLayout()
+        self.chk_dual = QCheckBox("再来一只")
+        self.chk_dual.setChecked(bool(pet.dual_state() == "dual") if hasattr(pet, "dual_state") else False)
+        self.chk_dual.setCursor(Qt.PointingHandCursor)
+        self.chk_dual.setFocusPolicy(Qt.NoFocus)
+        self.chk_dual.setToolTip("勾选后再开一只，小猫小狗同时跳；\n"
+                                 "第二只单独调皮肤和音源，互不影响。")
+        self.chk_dual.stateChanged.connect(self._on_dual)
+        row7.addWidget(self.chk_dual)
+        row7.addStretch(1)
+        self.lbl_dual = QLabel("")
+        self.lbl_dual.setObjectName("val")
+        self.lbl_dual.setFixedWidth(58)
+        self.lbl_dual.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        row7.addWidget(self.lbl_dual)
+        lay.addLayout(row7)
+        if getattr(pet, "slot", 1) > 1:
+            # 第二只自己不提供这个开关，避免套娃
+            self.chk_dual.setEnabled(False)
+            self.chk_dual.setToolTip("这一只是被主实例叫起来的，\n要关就在主实例的设置里取消勾选。")
+
         hint = QLabel("节拍补偿：往右 = 爪子按得更早（觉得拖拍就往右调）")
         hint.setObjectName("hint")
         lay.addWidget(hint)
@@ -328,6 +350,7 @@ class SettingsDialog(QDialog):
         self._sync_beat(self.slider2.value())
         self._sync_glasses(self.chk_glasses.isChecked())
         self._sync_game(bool(getattr(pet, "game_mode", False)))
+        self._sync_dual()
         self.sync_skin(norm_skin(getattr(pet, "skin", "cat")))
         self.slider.setFocusPolicy(Qt.NoFocus)
         self.slider2.setFocusPolicy(Qt.NoFocus)
@@ -501,6 +524,13 @@ class SettingsDialog(QDialog):
         except Exception:
             lv = 0.0
         self._paint_src_dot(lv > 0.02)
+        # 顺带把「再来一只」的状态跟真实进程对齐（窗口开关、进程被外部关掉都能反映）
+        self._dual_tick = getattr(self, "_dual_tick", 0) + 1
+        if self._dual_tick % 8 == 0:
+            try:
+                self._sync_dual()
+            except Exception:
+                pass
 
     # ---------- 其它 ----------
     def _sync_label(self, v):
@@ -546,6 +576,37 @@ class SettingsDialog(QDialog):
             self.chk_game.setChecked(on)
             self.chk_game.blockSignals(False)
         self._sync_game(on)
+
+    def _sync_dual(self, state=None):
+        if state is None:
+            try:
+                state = self.pet.dual_state()
+            except Exception:
+                state = "single"
+        txt, col = {
+            "second": ("副宠", "#8b8d92"),
+            "dual": ("同屏中", "#d4f044"),
+            "starting": ("启动中", "#c9a227"),
+            "stopping": ("关闭中", "#c9a227"),
+            "single": ("单独一只", "#8b8d92"),
+        }.get(state, ("单独一只", "#8b8d92"))
+        self.lbl_dual.setText(txt)
+        self.lbl_dual.setStyleSheet("color: %s;" % col)
+        if state == "second":
+            return
+        want = state in ("dual", "starting")
+        if self.chk_dual.isChecked() != want:
+            self.chk_dual.blockSignals(True)
+            self.chk_dual.setChecked(want)
+            self.chk_dual.blockSignals(False)
+
+    def _on_dual(self, _state):
+        on = self.chk_dual.isChecked()
+        try:
+            self.pet.set_dual(on)
+        except Exception:
+            pass
+        self._sync_dual()
 
     def _skin_icon(self, key):
         """形象按钮上的缩略图：按该形象当前的墨镜开关渲染，关掉墨镜图标也跟着变。"""
