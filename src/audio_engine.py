@@ -135,7 +135,9 @@ class AudioEngine(threading.Thread):
     # ---------- 调试日志（采集出问题时看这个，只有几十行） ----------
     def _log(self, msg):
         try:
-            p = os.path.join(tempfile.gettempdir(), "djpet_audio.log")
+            slot = os.environ.get("DJPET_SLOT", "1")
+            name = "djpet_audio.log" if slot in ("", "1") else "djpet_audio_%s.log" % slot
+            p = os.path.join(tempfile.gettempdir(), name)
             if os.path.exists(p) and os.path.getsize(p) > 64 * 1024:
                 os.remove(p)
             with open(p, "a", encoding="utf-8") as f:

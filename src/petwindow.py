@@ -38,8 +38,10 @@ BEAT_LAT = getattr(C, "BEAT_LAT", 0.085)
 
 
 class DJPet(QWidget):
-    def __init__(self):
+    def __init__(self, slot=1):
         super().__init__()
+        self.slot = max(1, int(slot))
+        self.pipe_name = "DJPet_Wake_b7c2"
         self.setWindowFlags(
             Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.NoDropShadowWindowHint
         )
@@ -51,7 +53,9 @@ class DJPet(QWidget):
             if flag is not None:
                 self.setAttribute(flag, True)
 
-        self.cfg = QSettings("DJPet", "DJPet")
+        self.cfg = QSettings("DJPet", "DJPet" if self.slot <= 1 else "DJPet%d" % self.slot)
+        if self.slot > 1:
+            self._init_slot_cfg()
         try:
             saved = float(self.cfg.value("size", C.TABLE_W))
         except Exception:
@@ -190,9 +194,40 @@ class DJPet(QWidget):
         self.audio_wd.start(2500)
 
     # ---------- 位置 ----------
+    def _init_slot_cfg(self):
+        """第二只第一次启动：继承主实例的解锁/墨镜/大小，皮肤默认换成另一只形象。"""
+        try:
+            if self.cfg.allKeys():
+                return            # 已经单独用过，尊重它自己的设置
+        except Exception:
+            return
+        try:
+            main = QSettings("DJPet", "DJPet")
+            for k in main.allKeys():
+                self.cfg.setValue(k, main.value(k))
+            # 一猫一狗：主实例用猫就给狗，用狗就给猫（柴犬得已解锁）
+            raw = str(self.cfg.value("unlock_shiba", False)).strip().lower()
+            if raw in ("true", "1", "yes", "on"):
+                mskin = str(main.value("skin", "cat") or "cat").strip().lower()
+                self.cfg.setValue("skin", "cat" if mskin == "shiba" else "shiba")
+        except Exception:
+            pass
+        try:
+            self.cfg.setValue("game_mode", False)
+        except Exception:
+            pass
+
     def place_bottom_right(self):
         scr = QApplication.primaryScreen().availableGeometry()
-        self.move(scr.right() - self.width() - 24, scr.bottom() - self.height() - 8)
+        x = scr.right() - self.width() - 24
+        y = scr.bottom() - self.height() - 8
+        if self.slot > 1:
+            # 多开时横向排开，别和上一只叠在一起
+            x -= (self.width() + 20) * (self.slot - 1)
+            if x < scr.left() + 8:
+                x = scr.left() + 8
+                y = max(scr.top() + 8, y - (self.height() + 20) * ((self.slot - 1) // 2 + 1))
+        self.move(int(x), int(y))
 
     # ---------- 采集看门狗 ----------
     def _watch_audio(self):
@@ -249,10 +284,12 @@ class DJPet(QWidget):
         self._relaunching = True
         try:
             exe = sys.executable
+            slotarg = "" if self.slot <= 1 else " --slot=%d" % self.slot
             if getattr(sys, "frozen", False):
-                cmd = 'ping -n 3 127.0.0.1 >nul & start "" "%s"' % exe
+                cmd = 'ping -n 3 127.0.0.1 >nul & start "" "%s"%s' % (exe, slotarg)
             else:
-                cmd = 'ping -n 3 127.0.0.1 >nul & start "" "%s" "%s"' % (exe, sys.argv[0])
+                cmd = ('ping -n 3 127.0.0.1 >nul & start "" "%s" "%s"%s'
+                       % (exe, sys.argv[0], slotarg))
             # 用 ping 凑 2 秒延迟：等旧进程把单实例占位和音频设备都放掉
             subprocess.Popen(cmd, shell=True, creationflags=0x08000000,
                              stdin=subprocess.DEVNULL,
@@ -265,7 +302,7 @@ class DJPet(QWidget):
         try:
             if getattr(self, "server", None) is not None:
                 self.server.close()
-                self.server.removeServer("DJPet_Wake_b7c2")
+                self.server.removeServer(self.pipe_name)
         except Exception:
             pass
         try:
@@ -349,7 +386,8 @@ class DJPet(QWidget):
             tray = QSystemTrayIcon(self._tray_icon(), self)
         except Exception:
             return
-        tray.setToolTip("DJ桌宠（游戏模式，点我唤回）")
+        tag = "" if self.slot <= 1 else " · 第%d只" % self.slot
+        tray.setToolTip("DJ桌宠%s（游戏模式，点我唤回）" % tag)
         menu = QMenu()
         menu.setStyleSheet(
             "QMenu{background:#141314;color:#eceae6;border:1px solid #2b2b30;padding:4px;}"
