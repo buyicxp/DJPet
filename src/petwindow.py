@@ -710,6 +710,14 @@ class DJPet(QWidget):
         return True
 
     def _tail_strike(self, name):
+        # 没尾巴的形象（奶龙）：不甩尾巴了，让靠这边的那只手去按
+        if getattr(self.rig, "TAIL_AS_HAND", False):
+            x = C.PADS.get(name, (0.5, 0.0))[0]
+            order = ("L", "R") if x < 0.5 else ("R", "L")
+            for side in order:
+                if self._strike(side, name, dur=0.24):
+                    return
+            return
         self.tail["target"] = name
         self.tail["t"] = 0.0
 

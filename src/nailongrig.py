@@ -32,8 +32,8 @@ MOUTH_LIP = (104, 42, 10)     # 上唇那道深线
 # h<75 那段外轮廓其实就是两条胳膊的外沿，所以躯干直接取整条剖面，
 # 胳膊画在身子里面（靠肚皮上那道折线分出胳膊），手再垂到台面以下。
 TORSO = [
-    (-30.0, 78.0),
-    (0.0, 85.6), (6.0, 89.6), (11.0, 92.7), (16.0, 94.9), (21.0, 95.9),
+    (-30.0, 82.0), (-14.0, 87.0), (0.0, 90.0),
+    (6.0, 92.0), (11.0, 93.5), (16.0, 94.8), (21.0, 95.8),
     (27.0, 96.4), (32.0, 96.3), (37.0, 95.6), (42.0, 94.3), (47.0, 92.7),
     (52.0, 90.6), (58.0, 88.5), (63.0, 85.7), (68.0, 82.8), (73.0, 79.5),
     (78.0, 75.8), (83.0, 72.1), (88.0, 67.6), (94.0, 62.9), (99.0, 58.1),
@@ -56,7 +56,7 @@ LINE = 1.5                    # 身体勾线宽（u）
 
 # 胳膊：肩点（离中线/离台面线）和粗细，手搭在转盘上
 SH_X, SH_H = 58.0, 62.0
-SH_R, WR_R = 22.5, 16.5
+SH_R, WR_R = 24.0, 18.5
 HAND_IN = 0.74                # 手落在转盘上的横向位置（相对中线到转盘心的比例）
 
 
@@ -91,8 +91,9 @@ def _poly_path(pts):
 
 
 class NailongRig(CatRig):
-    # 尾巴只够得到右边最外侧那几个键（太靠中间会被胳膊挡掉）
-    TAIL_TARGETS = ["R3", "R7"]
+    # 奶龙没尾巴：打拍子不甩尾巴，改成两只手自己伸过去按
+    TAIL_AS_HAND = True
+    TAIL_TARGETS = C.LEFT_TARGETS + C.RIGHT_TARGETS
     TAIL_OVER_ARMS = False
     DEF_GLASSES = False       # 奶龙默认不戴墨镜（参考图本来就没有）
     EYE_X = EYE_SEP           # 给墨镜贴图对齐用
@@ -315,35 +316,45 @@ class NailongRig(CatRig):
 
         r_sh = SH_R * k
         r_wr = WR_R * k
-        paw_rx = 18.0 * k * (1.0 + press * 0.07)
-        paw_ry = 15.0 * k * (1.0 - press * 0.05)
+        paw_rx = 19.5 * k * (1.0 + press * 0.07)
+        paw_ry = 16.0 * k * (1.0 - press * 0.05)
 
-        wrist = max(2.0, ln - 9.0 * k)
+        wrist = max(2.0, ln - 8.0 * k)
         wx, wy = sx + ux * wrist, sy + uy * wrist
 
         # 中段往外鼓出去一点：参考图里胳膊肘是往外顶的
-        bow = min(11.0 * k, ln * 0.13)
+        bow = min(8.0 * k, ln * 0.10)
         mx = (sx + wx) * 0.5 + sgn * bow
         my = (sy + wy) * 0.5 + ny * bow * 0.2
 
-        arm = QPainterPath(QPointF(sx + nx * r_sh, sy + ny * r_sh))
-        arm.quadTo(QPointF(mx + nx * r_sh * 0.94, my + ny * r_sh * 0.94),
-                   QPointF(wx + nx * r_wr, wy + ny * r_wr))
-        arm.lineTo(QPointF(wx - nx * r_wr, wy - ny * r_wr))
-        arm.quadTo(QPointF(mx - nx * r_sh * 0.94, my - ny * r_sh * 0.94),
-                   QPointF(sx - nx * r_sh, sy - ny * r_sh))
+        # 内沿 / 外沿：法线方向随左右翻，+1 那只取 +n、左边那只取 -n 才是朝身体内侧
+        s_in = 1.0 if sgn > 0 else -1.0
+        inx, iny = nx * s_in, ny * s_in
+        inner_sh = QPointF(sx + inx * r_sh, sy + iny * r_sh)
+        inner_wr = QPointF(wx + inx * r_wr, wy + iny * r_wr)
+        inner_ctl = QPointF(mx + inx * r_sh * 0.94, my + iny * r_sh * 0.94)
+
+        arm = QPainterPath(inner_sh)
+        arm.quadTo(inner_ctl, inner_wr)
+        arm.lineTo(QPointF(wx - inx * r_wr, wy - iny * r_wr))
+        arm.quadTo(QPointF(mx - inx * r_sh * 0.94, my - iny * r_sh * 0.94),
+                   QPointF(sx - inx * r_sh, sy - iny * r_sh))
         arm.closeSubpath()
 
         paw = QPainterPath()
         paw.addEllipse(QPointF(tx, ty), paw_rx, paw_ry)
         shoulder = QPainterPath()
-        shoulder.addEllipse(QPointF(sx, sy), r_sh * 1.06, r_sh * 1.06)
+        shoulder.addEllipse(QPointF(sx, sy), r_sh * 1.04, r_sh * 1.04)
 
         leg = arm.united(paw).united(shoulder)
         leg.setFillRule(Qt.FillRule.WindingFill)
 
+        # 肚皮上那道折线：单独的开口曲线，两头交给裁剪去切，不会在肩上绕出小钩子
+        crease = QPainterPath(inner_sh)
+        crease.quadTo(inner_ctl, inner_wr)
+
         pen = QPen(QColor(*OUTLINE))
-        pen.setWidthF(max(1.0, 1.5 * k))
+        pen.setWidthF(max(1.0, 1.45 * k))
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
 
@@ -359,12 +370,23 @@ class NailongRig(CatRig):
         pr.drawPath(leg)
         pr.restore()
 
-        # 2) 肚皮上那道折线
+        # 1.5) 刚才那块黄把身子自己的勾线压掉了半条，台面以上补回来
+        pr.save()
+        pr.setClipRect(QRectF(0.0, 0.0, C.WIN_W, C.DECK_TOP))
+        edge = QPen(QColor(*OUTLINE))
+        edge.setWidthF(LINE * k)
+        edge.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        pr.setPen(edge)
+        pr.setBrush(Qt.BrushStyle.NoBrush)
+        pr.drawPath(body_w)
+        pr.restore()
+
+        # 2) 肚皮上那道折线（裁在肚皮里，上端自然收在肚皮边缘）
         pr.save()
         pr.setClipPath(xf.map(self._cream_clip()))
         pr.setPen(pen)
         pr.setBrush(Qt.BrushStyle.NoBrush)
-        pr.drawPath(leg)
+        pr.drawPath(crease)
         pr.restore()
 
         # 3) 台面线以下：手压在转盘上，这一段自己带勾线
@@ -378,73 +400,20 @@ class NailongRig(CatRig):
         pr.drawPath(leg)
         pr.restore()
 
-        # 4) 三根手指
+        # 4) 三根手指：短一点、收在爪子边沿上，别像三道划痕
         toe = QPen(QColor(*OUTLINE))
-        toe.setWidthF(max(0.9, 1.4 * k))
+        toe.setWidthF(max(0.9, 1.25 * k))
         toe.setCapStyle(Qt.PenCapStyle.RoundCap)
         pr.setPen(toe)
         for i in (-1.0, 0.0, 1.0):
-            px = tx + i * paw_rx * 0.40
-            pr.drawLine(QPointF(px, ty + paw_ry * 0.20),
-                        QPointF(px + i * paw_rx * 0.06, ty + paw_ry * 0.94))
+            px = tx + i * paw_rx * 0.42
+            top = ty + paw_ry * (0.42 + 0.06 * abs(i))
+            bot = ty + paw_ry * (0.99 - 0.04 * abs(i))
+            pr.drawLine(QPointF(px, top), QPointF(px + i * paw_rx * 0.05, bot))
 
-    # ---------- 尾巴：平时藏在身子后面，打拍子才甩出来 ----------
-    def _tail_pts(self, target, k):
-        root = self.xf().map(QPointF(88.0, -46.0))
-        kk = k * k * (3.0 - 2.0 * k)
-        if target is None or kk <= 0.02:
-            return None
-        tx = target.x() if hasattr(target, "x") else target[0]
-        ty = target.y() if hasattr(target, "y") else target[1]
-        # 先往外甩再点到键上：两个控制点让尾巴画成一条外弧
-        c1 = QPointF(root.x() + (tx - root.x()) * 0.30 + 14.0 * self.k(),
-                     root.y() + (ty - root.y()) * 0.28)
-        c2 = QPointF(tx + 18.0 * self.k() * (1.0 - kk),
-                     ty - 30.0 * self.k() * (1.0 - kk))
-        end = QPointF(root.x() + (tx - root.x()) * kk,
-                      root.y() + (ty - root.y()) * kk)
-        return root, c1, c2, end
-
+    # ---------- 尾巴：奶龙没有，拍子全靠两只手 ----------
     def draw_tail(self, pr, target=None, k=0.0, press=0.0):
-        pts = self._tail_pts(target, k)
-        if pts is None:
-            return
-        root, c1, c2, end = pts
-        k = max(0.0, min(1.0, k))
-
-        path = QPainterPath(root)
-        path.cubicTo(c1, c2, end)
-
-        # 一头粗一头细的短尾巴（不是一根等粗的管子）
-        w_root = 13.0 * self.k()
-        w_tip = 5.2 * self.k()
-        n = 8
-        left, right = [], []
-        for i in range(n + 1):
-            t = i / float(n)
-            p = path.pointAtPercent(t)
-            ang = math.radians(path.angleAtPercent(t))
-            nx, ny = -math.sin(ang), math.cos(ang)
-            hw = w_root + (w_tip - w_root) * t
-            left.append((p.x() + nx * hw, p.y() + ny * hw))
-            right.append((p.x() - nx * hw, p.y() - ny * hw))
-        shape = _poly_path(left + list(reversed(right)))
-
-        # 从身体后面伸出来：把身体轮廓挖掉
-        clip = QPainterPath()
-        clip.addRect(QRectF(-2000.0, -2000.0, 6000.0, 6000.0))
-        clip = clip.subtracted(self.xf().map(self.body_path()))
-
-        pr.save()
-        pr.setOpacity(min(1.0, 0.25 + k * 1.6))
-        pr.setClipPath(clip)
-        pr.setBrush(QColor(*FUR))
-        pen = QPen(QColor(*OUTLINE))
-        pen.setWidthF(max(1.0, 1.5 * self.k()))
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        pr.setPen(pen)
-        pr.drawPath(shape)
-        pr.restore()
+        return
 
     # ---------- 兼容 ----------
     def crown_point(self):
