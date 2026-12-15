@@ -241,7 +241,7 @@ class SettingsDialog(QDialog):
         row3.addWidget(self.lbl_glasses)
         lay.addLayout(row3)
 
-        # 形象：黑猫 / 赤柴 / 黑柴
+        # 形象：黑猫 / 赤柴 / 奶龙
         row4 = QHBoxLayout()
         row4.setSpacing(6)
         name4 = QLabel("形象")
@@ -316,13 +316,13 @@ class SettingsDialog(QDialog):
         row6.addWidget(self.lbl_game)
         lay.addLayout(row6)
 
-        # 再来一只：勾上就同时开第二只（一猫一狗同屏），取消就把它收掉
+        # 再来一只：勾上就同时开第二只（两只不同形象同屏），取消就把它收掉
         row7 = QHBoxLayout()
         self.chk_dual = QCheckBox("再来一只")
         self.chk_dual.setChecked(bool(pet.dual_state() == "dual") if hasattr(pet, "dual_state") else False)
         self.chk_dual.setCursor(Qt.PointingHandCursor)
         self.chk_dual.setFocusPolicy(Qt.NoFocus)
-        self.chk_dual.setToolTip("勾选后再开一只，小猫小狗同时跳；\n"
+        self.chk_dual.setToolTip("勾选后再开一只，两只不同形象同时跳；\n"
                                  "第二只单独调皮肤和音源，互不影响。")
         self.chk_dual.stateChanged.connect(self._on_dual)
         row7.addWidget(self.chk_dual)
