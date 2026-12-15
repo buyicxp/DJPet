@@ -29,7 +29,8 @@ def rug(name):
     return QPointF(C.PADS[name][0] * C.TABLE_W, C.DECK_TOP + C.PADS[name][1] * C.TABLE_H)
 
 
-def render(path, beat=False, tail_pad=None, scale=2, bg=(250, 249, 244)):
+def render(path, beat=False, tail_pad=None, scale=2, bg=(250, 249, 244),
+           lpad=None, rpad=None):
     W, H = int(C.WIN_W * scale), int(C.WIN_H * scale)
     img = QImage(W, H, QImage.Format_ARGB32_Premultiplied)
     img.fill(QColor(*bg))
@@ -51,14 +52,16 @@ def render(path, beat=False, tail_pad=None, scale=2, bg=(250, 249, 244)):
     if tail_pad:
         rig.draw_tail(pr, rug(tail_pad), 0.9, press=1.0)
 
-    for sgn, side in ((-1.0, "L"), (1.0, "R")):
-        rig.draw_arm(pr, sgn, jog(side), 0.0)
+    for sgn, side, pad in ((-1.0, "L", lpad), (1.0, "R", rpad)):
+        target = rug(pad) if pad else jog(side)
+        rig.draw_arm(pr, sgn, target, 0.0)
     pr.end()
     img.save(path)
     print(path)
 
 
 render(os.path.join(OUT, "nl_rest.png"))
-render(os.path.join(OUT, "nl_tail.png"), beat=True, tail_pad="R3")
+render(os.path.join(OUT, "nl_press.png"), beat=True, lpad="L1", rpad="R8")
+render(os.path.join(OUT, "nl_press2.png"), beat=True, lpad="C5", rpad="C6")
 
 

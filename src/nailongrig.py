@@ -14,7 +14,6 @@ import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QTransform
-
 import config as C
 from catrig import CatRig
 
@@ -106,6 +105,8 @@ class NailongRig(CatRig):
         self._cream_clip_path = None
         self._mouth = None
         self._mouth_in = None
+        self._outside_body_w = None
+        self._outside_key = None
 
     # ---------- 变换 ----------
     def k(self):
@@ -169,9 +170,11 @@ class NailongRig(CatRig):
         pr.setBrush(QColor(*FUR))
         pr.drawPath(body)
 
-        # 2) 米白肚皮（裁在身体里）
+        # 2) 米白肚皮（裁在身体里，下沿收到台面线以下一点就停：
+        #    再往下会被台面挡住，而台面四角是透明的，漏出来就成了怪三角）
         pr.save()
         pr.setClipPath(body)
+        pr.setClipRect(QRectF(-140.0, -300.0, 280.0, 310.0))
         pr.setBrush(QColor(*CREAM))
         pr.drawPath(self.cream_path())
         pr.restore()
@@ -299,6 +302,10 @@ class NailongRig(CatRig):
             self._cream_clip_path = self.cream_path().intersected(self.body_path())
         return self._cream_clip_path
 
+    def _outside_sig(self):
+        """身子轮廓每帧都在动（呼吸/摇摆），这个签名变了才重算裁剪区。"""
+        return (round(self.k(), 2), round(self.lean * 1.6 + self.sway * 1.1, 1))
+
     def draw_arm(self, pr, sgn, target, press=0.0):
         k = self.k()
         sp = self.xf().map(QPointF(sgn * SH_X, -SH_H))     # 肩点：身子侧面
@@ -362,23 +369,12 @@ class NailongRig(CatRig):
         body_w = xf.map(self.body_path())
         deck = QRectF(-8.0, C.DECK_TOP, C.TABLE_W + 16.0, C.TABLE_H + 8.0)
 
-        # 1) 身子里那截：只铺黄，盖住肚皮，不勾边（外轮廓交给 draw_body 那一圈）
+        # 1) 整条胳膊直接铺黄：身子是同一个黄，落在身子里看不出接缝；
+        #    胳膊甩到身前、露到身子外面那一段也是黄的，勾线交给第 3 步
         pr.save()
-        pr.setClipPath(body_w)
         pr.setPen(Qt.PenStyle.NoPen)
         pr.setBrush(QColor(*FUR))
         pr.drawPath(leg)
-        pr.restore()
-
-        # 1.5) 刚才那块黄把身子自己的勾线压掉了半条，台面以上补回来
-        pr.save()
-        pr.setClipRect(QRectF(0.0, 0.0, C.WIN_W, C.DECK_TOP))
-        edge = QPen(QColor(*OUTLINE))
-        edge.setWidthF(LINE * k)
-        edge.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        pr.setPen(edge)
-        pr.setBrush(Qt.BrushStyle.NoBrush)
-        pr.drawPath(body_w)
         pr.restore()
 
         # 2) 肚皮上那道折线（裁在肚皮里，上端自然收在肚皮边缘）
@@ -389,12 +385,23 @@ class NailongRig(CatRig):
         pr.drawPath(crease)
         pr.restore()
 
-        # 3) 台面线以下：手压在转盘上，这一段自己带勾线
+        # 3) 勾线拆两段，保证整条外沿是一条连续的线：
+        #    3a 台面以下，整圈都描（手压在转盘上要有边）
         pr.save()
         pr.setClipRect(deck)
-        pr.setPen(Qt.PenStyle.NoPen)
-        pr.setBrush(QColor(*FUR))
+        pr.setPen(pen)
+        pr.setBrush(Qt.BrushStyle.NoBrush)
         pr.drawPath(leg)
+        pr.restore()
+
+        #    3b 台面以上，只描露在身子外面的那一段（身子里面那截由身体轮廓负责）
+        if self._outside_body_w is None or self._outside_key != self._outside_sig():
+            clip = QPainterPath()
+            clip.addRect(QRectF(-4.0, -4.0, C.WIN_W + 8.0, C.DECK_TOP + 4.0))
+            self._outside_body_w = clip.subtracted(body_w)
+            self._outside_key = self._outside_sig()
+        pr.save()
+        pr.setClipPath(self._outside_body_w)
         pr.setPen(pen)
         pr.setBrush(Qt.BrushStyle.NoBrush)
         pr.drawPath(leg)
