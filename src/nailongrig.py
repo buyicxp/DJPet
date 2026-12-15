@@ -55,7 +55,7 @@ LINE = 1.5                    # 身体勾线宽（u）
 
 # 胳膊：肩点（离中线/离台面线）和粗细，手搭在转盘上
 SH_X, SH_H = 58.0, 62.0
-SH_R, WR_R = 24.0, 18.5
+SH_R, WR_R = 24.0, 16.8
 HAND_IN = 0.74                # 手落在转盘上的横向位置（相对中线到转盘心的比例）
 
 
@@ -81,10 +81,56 @@ def _cr(pts, n=7):
     return out
 
 
+def _smooth_pts(pts, passes=2):
+    """量点是从图上量的，带着手抖的噪声；先做几遍 [1,2,1] 平滑再描线。"""
+    cur = [(float(a), float(b)) for a, b in pts]
+    for _ in range(passes):
+        nxt = [cur[0]]
+        for i in range(1, len(cur) - 1):
+            nxt.append(((cur[i - 1][0] + 2.0 * cur[i][0] + cur[i + 1][0]) * 0.25,
+                        (cur[i - 1][1] + 2.0 * cur[i][1] + cur[i + 1][1]) * 0.25))
+        nxt.append(cur[-1])
+        cur = nxt
+    return cur
+
+
 def _poly_path(pts):
     p = QPainterPath(QPointF(*pts[0]))
     for q in pts[1:]:
         p.lineTo(QPointF(*q))
+    p.closeSubpath()
+    return p
+
+
+def _round_path(pts):
+    """点列 -> 二次贝塞尔穿中点的闭合曲线：一阶导连续，放大也看不到折角。"""
+    n = len(pts)
+
+    def mid(a, b):
+        return QPointF((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5)
+
+    start = mid(pts[-1], pts[0])
+    p = QPainterPath(start)
+    for i in range(n):
+        cur = pts[i]
+        nxt = pts[(i + 1) % n]
+        p.quadTo(QPointF(*cur), mid(cur, nxt))
+    p.closeSubpath()
+    return p
+
+
+def _cr_closed_path(pts):
+    """闭合 Catmull-Rom（转成三次贝塞尔）：过每个点且处处 C1 连续，没有接缝折角。"""
+    n = len(pts)
+    p = QPainterPath(QPointF(*pts[0]))
+    for i in range(n):
+        p0 = pts[(i - 1) % n]
+        p1 = pts[i]
+        p2 = pts[(i + 1) % n]
+        p3 = pts[(i + 2) % n]
+        c1 = QPointF(p1[0] + (p2[0] - p0[0]) / 6.0, p1[1] + (p2[1] - p0[1]) / 6.0)
+        c2 = QPointF(p2[0] - (p3[0] - p1[0]) / 6.0, p2[1] - (p3[1] - p1[1]) / 6.0)
+        p.cubicTo(c1, c2, QPointF(*p2))
     p.closeSubpath()
     return p
 
@@ -128,11 +174,11 @@ class NailongRig(CatRig):
         """局部坐标：原点 = 台面线上沿的中点，y 向上为负，单位 u。"""
         if self._body is not None:
             return self._body
-        left = [(-w, -h) for h, w in TORSO]
+        left = [(-w, -h) for h, w in _smooth_pts(TORSO, 2)]
         left.append((0.0, -TOP_H))
-        poly = _cr(left, 7)
+        poly = _cr(left, 10)
         right = [(-x, y) for x, y in reversed(poly)]
-        self._body = _poly_path(poly + right)
+        self._body = _round_path(poly + right)
         return self._body
 
     def cream_path(self):
@@ -323,8 +369,8 @@ class NailongRig(CatRig):
 
         r_sh = SH_R * k
         r_wr = WR_R * k
-        paw_rx = 19.5 * k * (1.0 + press * 0.07)
-        paw_ry = 16.0 * k * (1.0 - press * 0.05)
+        paw_rx = 22.0 * k * (1.0 + press * 0.07)
+        paw_ry = 15.5 * k * (1.0 - press * 0.05)
 
         wrist = max(2.0, ln - 8.0 * k)
         wx, wy = sx + ux * wrist, sy + uy * wrist
@@ -337,23 +383,29 @@ class NailongRig(CatRig):
         # 内沿 / 外沿：法线方向随左右翻，+1 那只取 +n、左边那只取 -n 才是朝身体内侧
         s_in = 1.0 if sgn > 0 else -1.0
         inx, iny = nx * s_in, ny * s_in
+        ox, oy = -inx, -iny                    # 朝身体外侧
         inner_sh = QPointF(sx + inx * r_sh, sy + iny * r_sh)
         inner_wr = QPointF(wx + inx * r_wr, wy + iny * r_wr)
         inner_ctl = QPointF(mx + inx * r_sh * 0.94, my + iny * r_sh * 0.94)
 
-        arm = QPainterPath(inner_sh)
-        arm.quadTo(inner_ctl, inner_wr)
-        arm.lineTo(QPointF(wx - inx * r_wr, wy - iny * r_wr))
-        arm.quadTo(QPointF(mx - inx * r_sh * 0.94, my - iny * r_sh * 0.94),
-                   QPointF(sx - inx * r_sh, sy - iny * r_sh))
-        arm.closeSubpath()
-
-        paw = QPainterPath()
-        paw.addEllipse(QPointF(tx, ty), paw_rx, paw_ry)
-        shoulder = QPainterPath()
-        shoulder.addEllipse(QPointF(sx, sy), r_sh * 1.04, r_sh * 1.04)
-
-        leg = arm.united(paw).united(shoulder)
+        # 一整条闭合曲线把「肩帽 - 外沿 - 肘 - 腕 - 爪子」串起来，
+        # 不再用 圆+胶囊+椭圆 拼（拼出来的接缝都是折角，放大就是手画感）
+        sxo = -1.0 if sgn < 0 else 1.0
+        ring = [
+            (sx - ux * r_sh * 0.98, sy - uy * r_sh * 0.98),          # 肩帽顶
+            (sx + ox * r_sh, sy + oy * r_sh),                        # 肩外
+            (mx + ox * (r_sh * 0.95 + bow), my + oy * (r_sh * 0.95 + bow)),   # 肘外（鼓）
+            (wx + ox * r_wr, wy + oy * r_wr),                        # 腕外
+            (tx + sxo * paw_rx * 0.90, ty + paw_ry * 0.36),          # 爪外
+            (tx + sxo * paw_rx * 0.62, ty + paw_ry * 0.82),
+            (tx, ty + paw_ry),                                       # 爪底
+            (tx - sxo * paw_rx * 0.62, ty + paw_ry * 0.82),
+            (tx - sxo * paw_rx * 0.90, ty + paw_ry * 0.36),          # 爪内
+            (wx + inx * r_wr, wy + iny * r_wr),                      # 腕内
+            (mx + inx * (r_sh * 0.95 + bow * 0.5), my + iny * (r_sh * 0.95 + bow * 0.5)),
+            (sx + inx * r_sh, sy + iny * r_sh),                      # 肩内
+        ]
+        leg = _cr_closed_path(ring)
         leg.setFillRule(Qt.FillRule.WindingFill)
 
         # 肚皮上那道折线：单独的开口曲线，两头交给裁剪去切，不会在肩上绕出小钩子
@@ -432,3 +484,5 @@ class NailongRig(CatRig):
 
     def _draw_whiskers(self, pr):
         pass
+
+
