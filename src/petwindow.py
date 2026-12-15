@@ -15,7 +15,7 @@ import config as C
 from audio_engine import AudioEngine
 from catrig import CatRig
 from settings import SettingsDialog, skin_thumb
-from skins import DEFAULT_SKIN, SKINS, make_rig, norm_skin
+from skins import DEFAULT_GLASSES, DEFAULT_SKIN, FREE_SKINS, SKINS, make_rig, norm_skin
 
 
 def pad_pos(name):
@@ -93,10 +93,10 @@ class DJPet(QWidget):
             self.skin = norm_skin(self.cfg.value("skin", DEFAULT_SKIN))
         except Exception:
             self.skin = DEFAULT_SKIN
-        # 形象解锁：黑猫一直可用，赤柴默认锁着，得在设置面板里点锁走一遍彩蛋
+        # 形象解锁：黑猫、奶龙一直可用，赤柴默认锁着，得在设置面板里点锁走一遍彩蛋
         self.unlocked = {}
         for _key, _label, _cls in SKINS:
-            if _key == "cat":
+            if _key in FREE_SKINS:
                 self.unlocked[_key] = True
                 continue
             _raw = self.cfg.value("unlock_" + _key, False)
@@ -104,10 +104,10 @@ class DJPet(QWidget):
         if self.skin_locked(self.skin):
             self.skin = DEFAULT_SKIN
         self.rig = self._rig_for(self.skin)
-        # 每个形象各记一份墨镜开关：猫和狗都可以戴
+        # 每个形象各记一份墨镜开关：猫和狗都可以戴，奶龙默认不戴
         self.glasses_map = {}
         for key, _label, _cls in SKINS:
-            default = True
+            default = DEFAULT_GLASSES.get(key, True)
             if key == "cat":
                 raw = self.cfg.value("glasses", default)      # 兼容旧版本只有一只猫时的键
             else:
@@ -206,11 +206,20 @@ class DJPet(QWidget):
             main = QSettings("DJPet", "DJPet")
             for k in main.allKeys():
                 self.cfg.setValue(k, main.value(k))
-            # 一猫一狗：主实例用猫就给狗，用狗就给猫（柴犬得已解锁）
-            raw = str(self.cfg.value("unlock_shiba", False)).strip().lower()
-            if raw in ("true", "1", "yes", "on"):
-                mskin = str(main.value("skin", "cat") or "cat").strip().lower()
-                self.cfg.setValue("skin", "cat" if mskin == "shiba" else "shiba")
+            # 一猫一龙：主实例用哪个，第二只就换成另一个可用的形象
+            mskin = norm_skin(str(main.value("skin", "cat") or "cat"))
+            unlocked = []
+            for _key, _label, _cls in SKINS:
+                if _key in FREE_SKINS:
+                    unlocked.append(_key)
+                    continue
+                raw = str(self.cfg.value("unlock_" + _key, False)).strip().lower()
+                if raw in ("true", "1", "yes", "on"):
+                    unlocked.append(_key)
+            for _key in unlocked:
+                if _key != mskin:
+                    self.cfg.setValue("skin", _key)
+                    break
         except Exception:
             pass
         try:
