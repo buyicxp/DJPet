@@ -13,7 +13,8 @@ petwindow 一行都不用为它改。
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QTransform
+from PySide6.QtGui import (QBrush, QColor, QLinearGradient, QPainter,
+                           QPainterPath, QPen, QTransform)
 import config as C
 from catrig import CatRig
 
@@ -369,8 +370,8 @@ class NailongRig(CatRig):
 
         r_sh = SH_R * k
         r_wr = WR_R * k
-        paw_rx = 22.0 * k * (1.0 + press * 0.07)
-        paw_ry = 15.5 * k * (1.0 - press * 0.05)
+        paw_rx = 21.0 * k * (1.0 + press * 0.07)
+        paw_ry = 17.0 * k * (1.0 - press * 0.05)
 
         wrist = max(2.0, ln - 8.0 * k)
         wx, wy = sx + ux * wrist, sy + uy * wrist
@@ -396,11 +397,11 @@ class NailongRig(CatRig):
             (sx + ox * r_sh, sy + oy * r_sh),                        # 肩外
             (mx + ox * (r_sh * 0.95 + bow), my + oy * (r_sh * 0.95 + bow)),   # 肘外（鼓）
             (wx + ox * r_wr, wy + oy * r_wr),                        # 腕外
-            (tx + sxo * paw_rx * 0.90, ty + paw_ry * 0.36),          # 爪外
-            (tx + sxo * paw_rx * 0.62, ty + paw_ry * 0.82),
+            (tx + sxo * paw_rx * 0.88, ty + paw_ry * 0.42),          # 爪外
+            (tx + sxo * paw_rx * 0.60, ty + paw_ry * 0.86),
             (tx, ty + paw_ry),                                       # 爪底
-            (tx - sxo * paw_rx * 0.62, ty + paw_ry * 0.82),
-            (tx - sxo * paw_rx * 0.90, ty + paw_ry * 0.36),          # 爪内
+            (tx - sxo * paw_rx * 0.60, ty + paw_ry * 0.86),
+            (tx - sxo * paw_rx * 0.88, ty + paw_ry * 0.42),          # 爪内
             (wx + inx * r_wr, wy + iny * r_wr),                      # 腕内
             (mx + inx * (r_sh * 0.95 + bow * 0.5), my + iny * (r_sh * 0.95 + bow * 0.5)),
             (sx + inx * r_sh, sy + iny * r_sh),                      # 肩内
@@ -427,6 +428,20 @@ class NailongRig(CatRig):
         pr.setPen(Qt.PenStyle.NoPen)
         pr.setBrush(QColor(*FUR))
         pr.drawPath(leg)
+        pr.restore()
+
+        # 1.2) 掌心靠下那点阴影：参考图里手掌下半是压深的暖橙，微微发黑才像按在台面上
+        pr.save()
+        pr.setClipPath(leg)
+        grad = QLinearGradient(QPointF(tx, ty - paw_ry * 0.58),
+                               QPointF(tx, ty + paw_ry * 1.04))
+        grad.setColorAt(0.0, QColor(150, 96, 14, 0))
+        grad.setColorAt(0.40, QColor(150, 96, 14, 58))
+        grad.setColorAt(0.74, QColor(158, 92, 10, 118))
+        grad.setColorAt(1.0, QColor(104, 54, 2, 176))
+        pr.setPen(Qt.PenStyle.NoPen)
+        pr.setBrush(QBrush(grad))
+        pr.drawEllipse(QPointF(tx, ty), paw_rx * 1.10, paw_ry * 1.14)
         pr.restore()
 
         # 2) 肚皮上那道折线（裁在肚皮里，上端自然收在肚皮边缘）
@@ -460,15 +475,19 @@ class NailongRig(CatRig):
         pr.restore()
 
         # 4) 三根手指：短一点、收在爪子边沿上，别像三道划痕
-        toe = QPen(QColor(*OUTLINE))
-        toe.setWidthF(max(0.9, 1.25 * k))
+        toe = QPen(QColor(58, 34, 6))
+        toe.setWidthF(max(0.85, 1.1 * k))
         toe.setCapStyle(Qt.PenCapStyle.RoundCap)
         pr.setPen(toe)
+        pr.setBrush(Qt.BrushStyle.NoBrush)
         for i in (-1.0, 0.0, 1.0):
-            px = tx + i * paw_rx * 0.42
-            top = ty + paw_ry * (0.42 + 0.06 * abs(i))
-            bot = ty + paw_ry * (0.99 - 0.04 * abs(i))
-            pr.drawLine(QPointF(px, top), QPointF(px + i * paw_rx * 0.05, bot))
+            px = tx + i * paw_rx * 0.40
+            top = ty + paw_ry * (0.50 + 0.05 * abs(i))
+            bot = ty + paw_ry * (0.96 - 0.02 * abs(i))
+            g = QPainterPath(QPointF(px, top))
+            g.quadTo(QPointF(px + i * paw_rx * 0.09, (top + bot) * 0.5),
+                     QPointF(px + i * paw_rx * 0.05, bot))
+            pr.drawPath(g)
 
     # ---------- 尾巴：奶龙没有，拍子全靠两只手 ----------
     def draw_tail(self, pr, target=None, k=0.0, press=0.0):
